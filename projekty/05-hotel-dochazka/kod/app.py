@@ -1,3 +1,6 @@
+from datetime import timedelta
+from pathlib import Path
+
 import streamlit as st
 
 from zpracovani import (
@@ -5,19 +8,35 @@ from zpracovani import (
     nazev_souboru, prehled_osob, rozsah_dnu, sestav_dochazku, sestav_kontroly,
     spoj_exporty, vytvor_xlsx,
 )
-from datetime import timedelta
 
-st.set_page_config(page_title="Docházka z čipů", page_icon="🕒", layout="wide")
-st.title("🕒 Docházka z čipů")
+st.set_page_config(page_title="Docházka z čipů", page_icon="⭐", layout="wide")
 
-st.markdown("""
-Nahrajte **export záznamů z přístupového systému** (`.xls` tak, jak se stáhne;
-můžete i více souborů najednou — záznamy se spojí a duplicity odstraní).
+# Světlý vzhled s zlatým akcentem bez ohledu na tmavý režim systému. Téma jde nastavit
+# jen přes konfiguraci, proto ho nastavíme a jednou překreslíme (soubor .streamlit/config.toml
+# by se na sdíleném repu promítl i do jiných appek).
+if not st.session_state.get("_tema"):
+    for klic, hodnota in {"theme.base": "light", "theme.primaryColor": "#CDA02F",
+                          "theme.backgroundColor": "#FFFFFF", "theme.secondaryBackgroundColor": "#F0E7E8",
+                          "theme.textColor": "#141414"}.items():
+        st._config.set_option(klic, hodnota)
+    st.session_state["_tema"] = True
+    st.rerun()
+st.markdown(f"<style>{(Path(__file__).parent / 'styl.css').read_text(encoding='utf-8')}</style>",
+            unsafe_allow_html=True)
 
-⚠️ Export je **log odemykání dveří**, ne píchačka. **Příchod** je první pípnutí
-dne, **odchod** poslední, ostatní jsou mezilehlá. Hodiny jsou jen **orientační**
-(od prvního do posledního pípnutí, včetně pauz mimo hotel).
-""")
+st.markdown("""<div class="hero">
+<h1>Docházka z čipů</h1>
+<p>Z exportu přístupového systému udělá přehled docházky po zaměstnancích a dnech:
+příchod, odchod, další pípnutí a součet hodin.</p>
+</div>
+<ul class="fajfky">
+<li><b>Nahrajte export</b> přímo ze systému (<code>.xls</code> tak, jak se stáhne).
+Můžete i více souborů najednou — záznamy se spojí a duplicity odstraní.</li>
+<li>Export je <b>log odemykání dveří</b>, ne píchačka: <b>příchod</b> je první pípnutí dne,
+<b>odchod</b> poslední, ostatní jsou mezilehlá.</li>
+<li>Hodiny jsou jen <b>orientační</b> — od prvního do posledního pípnutí,
+včetně pauz mimo hotel.</li>
+</ul>""", unsafe_allow_html=True)
 
 soubory = st.file_uploader("Export z čipovacího systému", type=["xls", "xlsx"],
                            accept_multiple_files=True)
@@ -57,10 +76,13 @@ if soubory:
 
     st.subheader("2. Nastavení")
     c1, c2 = st.columns(2)
-    hranice = c1.number_input(
-        "Hranice dne (hodina)", min_value=0, max_value=8, value=HRANICE_DNE_VYCHOZI,
-        help="Pípnutí před touto hodinou patří k předchozímu pracovnímu dni "
-             "(návrat z rautu ve 2:00 se započte ke dni, kdy směna začala).")
+    moznosti = [i / 2 for i in range(0, 17)]          # 0:00 … 8:00 po půlhodinách
+    hranice = c1.selectbox(
+        "Konec pracovního dne (příjezd z rautu, akce, kdy se končí po půlnoci)",
+        moznosti, index=moznosti.index(HRANICE_DNE_VYCHOZI),
+        format_func=lambda h: f"{int(h)}:{int(h % 1 * 60):02d}",
+        help="Pípnutí před touto hodinou se počítá k předchozímu pracovnímu dni — "
+             "návrat z rautu ve 2:00 se započte ke dni, kdy směna začala.")
     min_den, max_den = rozsah_dnu([z for z in zaznamy if z.osoba in zamestnanci], hranice)
     obdobi = c2.date_input("Období", value=(min_den, max_den), min_value=min_den,
                            max_value=max_den, format="DD.MM.YYYY")
@@ -83,7 +105,7 @@ if soubory:
         souhrn.append({"Zaměstnanec": o, "Dnů v práci": len(dny),
                        "Hodin celkem": formatuj_dobu(celkem),
                        "Dnů s jedním pípnutím": len(dny) - len(s_hod)})
-    st.dataframe(souhrn, hide_index=True, use_container_width=True)
+    st.dataframe(souhrn, hide_index=True, width="stretch")
 
     kontroly = sestav_kontroly(d)
     if kontroly:
@@ -91,7 +113,7 @@ if soubory:
 
     nazev = nazev_souboru(od, do)
     st.download_button(
-        f"📥 Stáhnout {nazev}", vytvor_xlsx(d), file_name=nazev,
+        f"Stáhnout {nazev}", vytvor_xlsx(d), file_name=nazev,
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         type="primary")
 

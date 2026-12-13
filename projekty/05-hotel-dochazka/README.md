@@ -8,7 +8,7 @@ Streamlit appka pro hotel: nahraje se měsíční excelový export záznamů z �
 
 ## Aktuální stav (2026-12-13)
 
-- Hotovo: úprava — jediné pípnutí večer = odchod, tlačítka na listy v Souhrnu, barevné tlačítko zpět.
+- Hotovo: vzhled ve stylu webu hotelu (bílá, zlatý akcent, růžový panel; `kod/styl.css`), nastavení „Konec pracovního dne“ s časem ve tvaru 4:00 po půlhodinách. Dřív: úprava — jediné pípnutí večer = odchod, tlačítka na listy v Souhrnu, barevné tlačítko zpět.
 - Hotovo (základ): skript `kod/zpracovani.py` a appka `kod/app.py` — **napsané a spuštěné** na dvou skutečných exportech (výstupní Excel vznikl a jde otevřít, appka naběhne bez chyby). Přes nahrání souboru v prohlížeči zatím **neotestováno** a nenasazeno.
 - Teď: větev `pokus/hotel-dochazka`; Filip ji nasadí na Streamlit a zkontroluje na skutečných datech.
 - Zbývá: kontrola na Streamlitu, případné úpravy, sloučení do `main`; smyšlená demo data a screenshoty do portfolia (jako u 01).

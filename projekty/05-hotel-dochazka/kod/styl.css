@@ -1,0 +1,75 @@
+/* Vzhled inspirovaný webem hotelu: bílé plochy, zlatý akcent, černý široký nadpis,
+   světle růžový panel. Fonty z Google Fonts (při nedostupnosti spadnou na systémové). */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap');
+
+:root {
+  --zlata: #CDA02F;
+  --zlata-tmava: #B58A1E;
+  --cerna: #141414;
+  --panel: #F0E7E8;
+}
+
+html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea,
+.stApp button, .stApp td, .stApp th, .stApp small, .stApp [data-baseweb] {
+  font-family: 'Montserrat', system-ui, sans-serif;
+}
+.stApp { background: #FFFFFF; color: var(--cerna); }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"] { max-width: 1100px; padding-top: 2.5rem; }
+
+/* nadpisy */
+h1, h2, h3, .hero h1 {
+  overflow-wrap: normal; word-break: normal;
+  font-family: 'Syne', 'Montserrat', sans-serif !important;
+  font-weight: 700 !important;
+  color: var(--cerna);
+  letter-spacing: -0.01em;
+}
+.stApp h3::after {              /* zlatá linka pod nadpisem sekce */
+  content: ""; display: block; width: 64px; height: 3px;
+  background: var(--zlata); margin-top: .55rem;
+}
+
+/* úvodní panel */
+.hero {
+  display: grid; grid-template-columns: 1.25fr 1.5fr; gap: 3rem; align-items: center;
+  background: var(--panel); padding: 2.5rem 3rem; margin-bottom: 2rem;
+}
+.hero h1 { font-size: 2.1rem; line-height: 1.05; margin: 0; padding: 0; }
+.hero p { font-size: 1.15rem; font-weight: 400; line-height: 1.5; margin: 0; }
+@media (max-width: 800px) { .hero { grid-template-columns: 1fr; gap: 1rem; padding: 1.5rem; } }
+
+/* odrážky se zlatou fajfkou */
+ul.fajfky { list-style: none; padding: 0; margin: 0 0 1.5rem 0; }
+ul.fajfky li { position: relative; padding: .35rem 0 .35rem 2rem; line-height: 1.5; }
+ul.fajfky li::before {
+  content: "✔"; position: absolute; left: 0; top: .3rem; color: var(--zlata); font-weight: 700;
+}
+ul.fajfky li b { font-weight: 700; }
+
+/* tlačítka: zlaté plné (hlavní), černě ohraničené (ostatní) */
+.stApp button { border-radius: 2px; text-transform: uppercase; font-weight: 700; letter-spacing: .03em; }
+.stApp button[kind="primary"], [data-testid="stDownloadButton"] button {
+  background: var(--zlata); border: 2px solid var(--zlata); color: #fff;
+}
+.stApp button[kind="primary"]:hover, [data-testid="stDownloadButton"] button:hover {
+  background: var(--zlata-tmava); border-color: var(--zlata-tmava); color: #fff;
+}
+.stApp button[kind="secondary"] { background: #fff; border: 2px solid var(--cerna); color: var(--cerna); }
+
+/* nahrávání souboru */
+[data-testid="stFileUploader"] section {
+  background: #fff; border: 2px dashed var(--zlata); border-radius: 2px;
+}
+[data-testid="stFileUploader"] section button { border: 2px solid var(--cerna); background: #fff; color: var(--cerna); }
+
+/* popisky polí */
+label p, [data-testid="stWidgetLabel"] p { font-weight: 600; }
+[data-testid="stCaptionContainer"] { color: #555; }
+
+/* informační a varovné hlášky v klidnějším stylu */
+[data-testid="stAlert"] { border-radius: 2px; }
+
+.stApp h3 { font-size: 1.55rem !important; }
+
+[data-testid="stDownloadButton"] button { text-transform: none; }
