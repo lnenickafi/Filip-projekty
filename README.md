@@ -8,6 +8,7 @@ podle kterých se Claude chová, jsou v [`CLAUDE.md`](CLAUDE.md) a načítá si 
 | Projekt | O čem | Stav |
 |---|---|---|
 | [01 — Hotel reporter](projekty/01-hotel-reporter/README.md) | Streamlit appka na denní uzávěrku tržeb hotelu z exportu dokladů — [appka](https://hzh-hotel-reporter.streamlit.app/) | hotovo |
+| [05 — Hotel docházka](projekty/05-hotel-dochazka/README.md) | Streamlit appka na docházku zaměstnanců hotelu z exportu čipovacího systému | probíhá |
 
 Stavy: nápad · probíhá · pozastaveno · hotovo
 
