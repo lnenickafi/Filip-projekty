@@ -29,6 +29,7 @@ POVINNE = ("osoba", "stav", "cas")
 
 STAV_OK = "úspěšné"
 HRANICE_DNE_VYCHOZI = 4          # pípnutí před 04:00 patří k předchozímu pracovnímu dni
+ODCHOD_OD_HODINY = 19            # jediné pípnutí dne od 19:00 (nebo po půlnoci) bereme jako odchod
 DLOUHY_DEN_HODIN = 16            # delší den se dává ke kontrole
 DNY = ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"]
 
@@ -66,11 +67,23 @@ class Den:
     pipnuti: list = field(default_factory=list)   # seřazená, jen úspěšná
 
     @property
-    def prichod(self) -> datetime:
+    def jedine_je_odchod(self) -> bool:
+        """Jediné pípnutí dne pozdě večer (od 19:00, nebo po půlnoci) je spíš odchod."""
+        if len(self.pipnuti) != 1:
+            return False
+        cas = self.pipnuti[0].cas
+        return cas.date() > self.den or cas.hour >= ODCHOD_OD_HODINY
+
+    @property
+    def prichod(self):
+        if self.jedine_je_odchod:
+            return None
         return self.pipnuti[0].cas
 
     @property
     def odchod(self):
+        if self.jedine_je_odchod:
+            return self.pipnuti[0].cas
         return self.pipnuti[-1].cas if len(self.pipnuti) > 1 else None
 
     @property
@@ -79,7 +92,9 @@ class Den:
 
     @property
     def doba(self):
-        return self.odchod - self.prichod if self.odchod else None
+        if self.prichod and self.odchod:
+            return self.odchod - self.prichod
+        return None
 
 
 # ---------- čtení ----------
@@ -234,8 +249,12 @@ def sestav_kontroly(d: Dochazka) -> list:
     k = []
     for den in d.dny:
         if len(den.pipnuti) == 1:
-            k.append(("Jedno pípnutí", den.osoba, den.den,
-                      f"Jen {den.prichod:%H:%M} — nejde určit odchod ani hodiny."))
+            if den.jedine_je_odchod:
+                detail = (f"Jen {den.odchod:%H:%M}, bráno jako odchod — zjistit čas příchodu "
+                          "(hodiny nejdou spočítat).")
+            else:
+                detail = f"Jen {den.prichod:%H:%M}, bráno jako příchod — zjistit čas odchodu (hodiny nejdou spočítat)."
+            k.append(("Jedno pípnutí", den.osoba, den.den, detail))
         if len(den.pipnuti) >= 3:
             k.append(("Více pípnutí", den.osoba, den.den,
                       f"{len(den.pipnuti)} pípnutí: " + cas_seznam(den.pipnuti)))
@@ -314,6 +333,8 @@ def vytvor_xlsx(d: Dochazka) -> bytes:
     soucet_h = wb.add_format({"bold": True, "border": 1, "num_format": "[h]:mm"})
     soucet_t = wb.add_format({"bold": True, "border": 1})
     poznamka = wb.add_format({"italic": True, "font_color": "#555555"})
+    tlacitko = wb.add_format({"bold": True, "font_color": "#FFFFFF", "bg_color": "#2F6FBF",
+                              "border": 1, "align": "center", "valign": "vcenter", "underline": 0})
 
     rezervovane = {"Souhrn", "Pípnutí", "Ke kontrole"}
     listy = _nazvy_listu(d.osoby, rezervovane)
@@ -325,7 +346,7 @@ def vytvor_xlsx(d: Dochazka) -> bytes:
                    "odchod = poslední. Hodiny = od prvního do posledního pípnutí, "
                    "včetně případných pauz mimo hotel. Není to odpracovaná doba.", poznamka)
     h = ["Zaměstnanec", "Dnů v práci", "Hodin celkem", "Průměr hodin / den",
-         "Dnů s jedním pípnutím (bez hodin)", "Počet pípnutí"]
+         "Dnů s jedním pípnutím (bez hodin)", "Počet pípnutí", "List zaměstnance"]
     for c, t in enumerate(h):
         ws.write(3, c, t, hlavicka)
     r = 4
@@ -339,9 +360,11 @@ def vytvor_xlsx(d: Dochazka) -> bytes:
         ws.write_number(r, 3, _zlomek_dne(celkem / len(s_hodinami)) if s_hodinami else 0, hodiny)
         ws.write_number(r, 4, len(dny) - len(s_hodinami), bunka)
         ws.write_number(r, 5, sum(len(x.pipnuti) for x in dny), bunka)
+        ws.write_url(r, 6, f"internal:'{listy[o]}'!A1", tlacitko, "Otevřít →")
         r += 1
     ws.set_column(0, 0, 28)
     ws.set_column(1, 5, 16)
+    ws.set_column(6, 6, 18)
     ws.set_row(3, 45)
     ws.freeze_panes(4, 1)
 
@@ -349,7 +372,7 @@ def vytvor_xlsx(d: Dochazka) -> bytes:
     for o in d.osoby:
         ws = wb.add_worksheet(listy[o])
         ws.write(0, 0, o, tucne)
-        ws.write_url(0, 6, "internal:'Souhrn'!A1", string="← Souhrn")
+        ws.write_url(0, 6, "internal:'Souhrn'!A1", tlacitko, "← Souhrn")
         h = ["Datum", "Den", "Příchod", "Odchod", "Mezilehlá pípnutí", "Počet pípnutí", "Hodin", "Poznámka"]
         for c, t in enumerate(h):
             ws.write(2, c, t, hlavicka)
@@ -357,7 +380,7 @@ def vytvor_xlsx(d: Dochazka) -> bytes:
         for x in d.dny_osoby(o):
             ws.write_datetime(r, 0, datetime.combine(x.den, datetime.min.time()), datum)
             ws.write(r, 1, DNY[x.den.weekday()], bunka)
-            ws.write(r, 2, cas_text(x.prichod, x.den), bunka)
+            ws.write(r, 2, cas_text(x.prichod, x.den) if x.prichod else "—", bunka)
             ws.write(r, 3, cas_text(x.odchod, x.den) if x.odchod else "—", bunka)
             ws.write(r, 4, cas_seznam(x.mezilehla, x.den), bunka)
             ws.write_number(r, 5, len(x.pipnuti), bunka)
@@ -367,7 +390,8 @@ def vytvor_xlsx(d: Dochazka) -> bytes:
                 ws.write(r, 6, "", bunka)
             pozn = []
             if len(x.pipnuti) == 1:
-                pozn.append("jedno pípnutí")
+                pozn.append("jedno pípnutí – zjistit čas příchodu" if x.jedine_je_odchod
+                            else "jedno pípnutí – zjistit čas odchodu")
             if any(z.cas.date() > x.den for z in x.pipnuti):
                 pozn.append("po půlnoci")
             ws.write(r, 7, ", ".join(pozn), bunka)

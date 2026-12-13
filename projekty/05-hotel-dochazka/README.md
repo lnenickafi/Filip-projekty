@@ -8,7 +8,8 @@ Streamlit appka pro hotel: nahraje se měsíční excelový export záznamů z �
 
 ## Aktuální stav (2026-12-13)
 
-- Hotovo: skript `kod/zpracovani.py` a appka `kod/app.py` — **napsané a spuštěné** na dvou skutečných exportech (výstupní Excel vznikl a jde otevřít, appka naběhne bez chyby). Přes nahrání souboru v prohlížeči zatím **neotestováno** a nenasazeno.
+- Hotovo: úprava — jediné pípnutí večer = odchod, tlačítka na listy v Souhrnu, barevné tlačítko zpět.
+- Hotovo (základ): skript `kod/zpracovani.py` a appka `kod/app.py` — **napsané a spuštěné** na dvou skutečných exportech (výstupní Excel vznikl a jde otevřít, appka naběhne bez chyby). Přes nahrání souboru v prohlížeči zatím **neotestováno** a nenasazeno.
 - Teď: větev `pokus/hotel-dochazka`; Filip ji nasadí na Streamlit a zkontroluje na skutečných datech.
 - Zbývá: kontrola na Streamlitu, případné úpravy, sloučení do `main`; smyšlená demo data a screenshoty do portfolia (jako u 01).
 - Blokuje: nic
@@ -18,7 +19,7 @@ Streamlit appka pro hotel: nahraje se měsíční excelový export záznamů z �
 1. Nahrání jednoho nebo více `.xls` (záznamy se spojí, duplicity odpadnou).
 2. Hosté (čísla pokojů, `#…` kódy rezervací, `***`, systémové účty) se předem odškrtnou podle vzoru jména; seznam zaměstnanců se tedy generuje z nahraného souboru a jde ručně doladit. Žádná jména nejsou v kódu.
 3. Nastavení: hranice dne (výchozí 04:00 — návrat z rautu ve 2:00 se započte k předchozímu dni) a období.
-4. Výstupní Excel: **Souhrn** (dnů, hodin), **list na každého zaměstnance** (den po dni), **Pípnutí** (všechny záznamy) a **Ke kontrole** (jedno pípnutí, 3+ pípnutí, po půlnoci, velmi dlouhý den, „nezpracováno“).
+4. Výstupní Excel: **Souhrn** (dnů, hodin, u každého tlačítko na jeho list), **list na každého zaměstnance** (den po dni), **Pípnutí** (všechny záznamy) a **Ke kontrole** (jedno pípnutí, 3+ pípnutí, po půlnoci, velmi dlouhý den, „nezpracováno“). Jediné pípnutí dne od 19:00 (nebo po půlnoci) se bere jako **odchod** a v poznámce je „zjistit čas příchodu“; dřívější jediné pípnutí je příchod.
 
 ## Spuštění lokálně
 
